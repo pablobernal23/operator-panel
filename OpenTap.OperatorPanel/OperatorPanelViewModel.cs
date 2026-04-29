@@ -58,6 +58,21 @@ namespace Keysight.OperatorPanel.Extended
             }
         }
         
+        public class StepStatusView : INotifyPropertyChanged
+        {
+            public string Name { get; set; }
+            public Guid StepId { get; set; }
+            string statusText = "Pending";
+            public string StatusText
+            {
+                get => statusText;
+                set { statusText = value; OnPropertyChanged(); }
+            }
+            public event PropertyChangedEventHandler PropertyChanged;
+            void OnPropertyChanged([CallerMemberName] string p = null) =>
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+        }
+
         public class PromotedResults : INotifyPropertyChanged
         {
             public string Name { get; set; }
@@ -73,9 +88,11 @@ namespace Keysight.OperatorPanel.Extended
             }
         }
 
+        public List<StepStatusView> StepStatusList { get; set; } = new List<StepStatusView>();
+
         public List<DutView> DutsList { get; set; } = new List<DutView>();
 
-        public List<PromotedResults> ResultsList { get; set; }= new List<PromotedResults>();
+        public List<PromotedResults> ResultsList { get; set; } = new List<PromotedResults>();
         
         int dutViewIndex = 0;
         public DutView CurrentDut => DutsList.Skip(dutViewIndex).FirstOrDefault() ?? DutsList.FirstOrDefault();
@@ -114,28 +131,36 @@ namespace Keysight.OperatorPanel.Extended
         void UpdatePromotedResults()
         {
             var newResults = new List<PromotedResults>();
+            var newStepStatuses = new List<StepStatusView>();
             var allSteps = (currentPlan ?? Context.Plan).Steps.RecursivelyGetAllTestSteps(TestStepSearch.EnabledOnly);
             
             foreach (var step in allSteps)
             {
+                newStepStatuses.Add(new StepStatusView
+                {
+                    Name = step.GetFormattedName(),
+                    StepId = step.Id
+                });
+
                 var resultMembers = TypeData.GetTypeData(step)
                     .GetMembers()
                     .Where(x => ReflectionDataExtensions.HasAttribute<ResultAttribute>(x))
                     .ToArray();
                 foreach (var r in resultMembers)
                 {
-                    newResults.Add(new
-                        PromotedResults {
-                            Name = r.GetDisplayAttribute().Name,
-                            Value = "  ",
-                            StepSource = step,
-                            Member = r,
-                            Verdict = Verdict.NotSet
-                        });   
+                    newResults.Add(new PromotedResults
+                    {
+                        Name = r.GetDisplayAttribute().Name,
+                        Value = "  ",
+                        StepSource = step,
+                        Member = r,
+                        Verdict = Verdict.NotSet
+                    });
                 }
-                
             }
 
+            StepStatusList = newStepStatuses;
+            OnPropertyChanged(nameof(StepStatusList));
             ResultsList = newResults;
             OnPropertyChanged(nameof(ResultsList));
             var newDuts = new List<DutView>();
@@ -354,6 +379,7 @@ namespace Keysight.OperatorPanel.Extended
                 
                 // setup the UI Update result listener 
                 var uiListener = new OperatorResultListener();
+                uiListener.TestStepRunStarted += UiListener_OnTestStepRunStarted;
                 uiListener.TestStepRunCompleted += UiListener_OnTestStepRunCompleted;
                 
                 startedTimer.Restart();
@@ -394,19 +420,39 @@ namespace Keysight.OperatorPanel.Extended
         }
 
 
+        void UiListener_OnTestStepRunStarted(object sender, TestStepRun run)
+        {
+            foreach (var step in StepStatusList)
+            {
+                if (step.StepId == run.TestStepId)
+                    GuiHelpers.GuiInvokeAsync(() => step.StatusText = "Running");
+            }
+        }
+
         void UiListener_OnTestStepRunCompleted(object sender, TestStepRun run)
         {
-            // Update the results in the UI when a test step run is finished.
+            foreach (var step in StepStatusList)
+            {
+                if (step.StepId == run.TestStepId)
+                {
+                    var text = run.Verdict == Verdict.Pass ? "Pass"
+                        : run.Verdict == Verdict.Fail ? "Fail"
+                        : run.Verdict == Verdict.Aborted ? "Aborted"
+                        : run.Verdict == Verdict.Error ? "Error"
+                        : "Done";
+                    GuiHelpers.GuiInvokeAsync(() => step.StatusText = text);
+                }
+            }
+
             foreach (var mem in ResultsList)
             {
                 if (mem.StepSource.Id == run.TestStepId)
                 {
                     mem.Value = mem.Member.GetValue(mem.StepSource)?.ToString() ?? "<null>";
                     var unit = mem.Member.GetAttribute<UnitAttribute>()?.Unit;
-                    if(unit != null)
+                    if (unit != null)
                         mem.Value += " " + unit;
                     mem.Verdict = run.Verdict;
-                    
                     GuiHelpers.GuiInvokeAsync(() => mem.OnPropertyChanged(string.Empty));
                 }
             }

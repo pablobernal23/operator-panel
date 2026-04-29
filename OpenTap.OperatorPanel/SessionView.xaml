@@ -305,6 +305,45 @@
 
             <ScrollViewer Margin="3" VerticalScrollBarVisibility="Auto">
                 <StackPanel Orientation="Vertical">
+                    <ItemsControl ItemsSource="{Binding StepStatusList}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource Control.Static.Border}" BorderThickness="0,0,0,1" Padding="4,3">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <Border Grid.Column="1" CornerRadius="3" Margin="4,1" Padding="4,1"
+                                                Name="statusBadge" Background="Gray">
+                                            <TextBlock Text="{Binding StatusText}"
+                                                       Foreground="White" FontSize="11" FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding StatusText}" Value="Running">
+                                        <Setter TargetName="statusBadge" Property="Background" Value="CornflowerBlue" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusText}" Value="Pass">
+                                        <Setter TargetName="statusBadge" Property="Background" Value="Green" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusText}" Value="Fail">
+                                        <Setter TargetName="statusBadge" Property="Background" Value="Red" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusText}" Value="Aborted">
+                                        <Setter TargetName="statusBadge" Property="Background" Value="Orange" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusText}" Value="Error">
+                                        <Setter TargetName="statusBadge" Property="Background" Value="DarkRed" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <ItemsControl ItemsSource="{Binding DutsList}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

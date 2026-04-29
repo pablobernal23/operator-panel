@@ -12,6 +12,7 @@ namespace Keysight.OperatorPanel.Extended
     {
         
         public event EventHandler<TestPlanRun> TestPlanRunStarted;
+        public event EventHandler<TestStepRun> TestStepRunStarted;
         public event EventHandler<TestStepRun> TestStepRunCompleted;
         public override void OnTestPlanRunStart(TestPlanRun planRun)
         {
@@ -19,10 +20,16 @@ namespace Keysight.OperatorPanel.Extended
             base.OnTestPlanRunStart(planRun);
         }
 
+        public override void OnTestStepRunStart(TestStepRun stepRun)
+        {
+            TestStepRunStarted?.Invoke(this, stepRun);
+            base.OnTestStepRunStart(stepRun);
+        }
+
         public override void OnTestStepRunCompleted(TestStepRun stepRun)
         {
             TestStepRunCompleted?.Invoke(this, stepRun);
-            base.OnTestStepRunStart(stepRun);
+            base.OnTestStepRunCompleted(stepRun);
         }
     }
 }
