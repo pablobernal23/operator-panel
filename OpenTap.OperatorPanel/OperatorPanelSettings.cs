@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using OpenTap;
 
-namespace PluginDevelopment.Gui.OperatorPanel
+namespace Keysight.OperatorPanel.Extended
 {
-    [Display("Operator Panel")] 
+    [Display("Operator Panel Extended")]
     public class OperatorPanelSettings : ComponentSettings<OperatorPanelSettings>
     {
 

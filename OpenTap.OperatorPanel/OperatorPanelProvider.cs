@@ -2,12 +2,12 @@
 using Keysight.OpenTap.Wpf;
 using OpenTap;
 
-namespace PluginDevelopment.Gui.OperatorPanel
+namespace Keysight.OperatorPanel.Extended
 {
     /// <summary>
     /// This class is a plugin for the docking system in Test Automation, which can serve a view given the current context.
     /// </summary>
-    [Display("Operator Panel", Description: "Simplified for running test plan.")]
+    [Display("Operator Panel Extended", Description: "Simplified for running test plan.")]
     public class OperatorPanelProvider : ITapDockPanel
     {
         /// <summary> Creates a new operator ui main panel. </summary>

@@ -4,7 +4,8 @@
         <TargetFramework>net472</TargetFramework>
         <OutputType>Library</OutputType>
         <UseWpf>true</UseWpf>
-        <RootNamespace>OpenTap.OperatorPanel</RootNamespace>
+        <AssemblyName>Keysight.OperatorPanel.Extended</AssemblyName>
+        <RootNamespace>Keysight.OperatorPanel.Extended</RootNamespace>
     </PropertyGroup>
     
     <ItemGroup>
@@ -29,7 +30,11 @@
     
     <ItemGroup>
       <None Include="..\Documentation\icon.png">
-        <Link>Packages\Operator Panel\icon.png</Link>
+        <Link>Packages\Operator Panel Extended\icon.png</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Include="barcode-map.txt">
+        <Link>Packages\Operator Panel Extended\barcode-map.txt</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
     </ItemGroup>

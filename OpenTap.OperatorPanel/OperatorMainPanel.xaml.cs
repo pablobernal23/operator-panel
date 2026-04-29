@@ -6,7 +6,7 @@ using System.Windows.Controls;
 using Keysight.OpenTap.Wpf;
 using OpenTap;
 
-namespace PluginDevelopment.Gui.OperatorPanel
+namespace Keysight.OperatorPanel.Extended
 {
     public partial class OperatorMainPanel : UserControl
     {

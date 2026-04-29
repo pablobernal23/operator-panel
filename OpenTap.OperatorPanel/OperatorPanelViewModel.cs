@@ -11,7 +11,7 @@ using Keysight.OpenTap.Wpf;
 using OpenTap;
 using OpenTap.Diagnostic;
 
-namespace PluginDevelopment.Gui.OperatorPanel
+namespace Keysight.OperatorPanel.Extended
 {
     public class OperatorPanelViewModel : INotifyPropertyChanged
     {
@@ -82,6 +82,25 @@ namespace PluginDevelopment.Gui.OperatorPanel
 
         
         public double DurationSecs => startedTimer.Elapsed.TotalSeconds * 10.0;
+
+        /// <summary> Display name of the test plan assigned to this panel, or null if using the global plan. </summary>
+        public string LoadedPlanName
+        {
+            get
+            {
+                var path = operatorPanelSetting?.TestPlanPath;
+                return string.IsNullOrEmpty(path) ? null : Path.GetFileNameWithoutExtension(path);
+            }
+        }
+
+        /// <summary> Assigns a test plan file to this panel and persists the selection. </summary>
+        public void LoadTestPlan(string path)
+        {
+            operatorPanelSetting.TestPlanPath = path;
+            OperatorPanelSettings.Current.Save();
+            OnPropertyChanged(nameof(LoadedPlanName));
+        }
+
         public string Name
         {
             get => operatorPanelSetting.Name ?? "Panel";
@@ -231,13 +250,19 @@ namespace PluginDevelopment.Gui.OperatorPanel
 
         public void ExecuteTestPlan()
         {
-            // save the current test plan XML as a byte array. 
-            var xml = Context.Plan.GetCachedXml();
-            if (xml == null)
+            // Capture XML of the global plan before entering the overlay session, in case
+            // no panel-specific plan is assigned (Context.Plan may differ inside the session).
+            var panelPlanPath = operatorPanelSetting?.TestPlanPath;
+            byte[] xml = null;
+            if (string.IsNullOrEmpty(panelPlanPath) || !File.Exists(panelPlanPath))
             {
-                var str = new MemoryStream();
-                Context.Plan.Save(str);
-                xml = str.ToArray();
+                xml = Context.Plan.GetCachedXml();
+                if (xml == null)
+                {
+                    var str = new MemoryStream();
+                    Context.Plan.Save(str);
+                    xml = str.ToArray();
+                }
             }
 
             // clear the current log events.
@@ -255,9 +280,12 @@ namespace PluginDevelopment.Gui.OperatorPanel
                 var log = new EventTraceListener();
                 log.MessageLogged += events => logEvents.AddRange(events);
                 Log.AddListener(log);
-                
-                // load the test plan in the new session.
-                currentPlan = TestPlan.Load(new MemoryStream(xml), Context.Plan.Path);
+
+                // load the test plan in the new session — from the panel-specific file if set,
+                // otherwise fall back to the globally loaded plan.
+                currentPlan = xml != null
+                    ? TestPlan.Load(new MemoryStream(xml), Context.Plan.Path)
+                    : TestPlan.Load(panelPlanPath);
 
                 // load the panel settings.
                 var a = AnnotationCollection.Annotate(currentPlan);

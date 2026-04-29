@@ -1,9 +1,9 @@
-﻿<UserControl x:Class="PluginDevelopment.Gui.OperatorPanel.SessionView"
+﻿<UserControl x:Class="Keysight.OperatorPanel.Extended.SessionView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:local="clr-namespace:PluginDevelopment.Gui.OperatorPanel"
+             xmlns:local="clr-namespace:Keysight.OperatorPanel.Extended"
              xmlns:gui="clr-namespace:Keysight.OpenTap.Gui;assembly=Editor"
              xmlns:ccl="clr-namespace:Keysight.Ccl.Wsl.UI.Resources.Brushes;assembly=Keysight.Ccl.Wsl"
              mc:Ignorable="d"
@@ -138,6 +138,7 @@
 
                         <Grid.RowDefinitions>
                             <RowDefinition Height="auto" />
+                            <RowDefinition Height="auto" />
                             <RowDefinition />
                             <RowDefinition Height="auto" />
                         </Grid.RowDefinitions>
@@ -168,15 +169,33 @@
                                 </Grid>
 
                                 
-                                <TextBox Name="panelTitleEditable" Grid.Column="1" VerticalAlignment="Center" Height="64"
-                                         BorderThickness="0"
-                                         Text="{Binding ViewModel.Name, ElementName=This}" FontWeight="Bold"
-                                         FontSize="17" />
-                                <TextBlock Name="panelTitleFixed" Margin="5,0,0,0" Grid.Column="1" VerticalAlignment="Center" Visibility="Collapsed"
-                                           Text="{Binding ViewModel.Name, ElementName=This}" FontWeight="Bold"
-                                           FontSize="17" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBox Name="panelTitleEditable" VerticalAlignment="Center"
+                                             BorderThickness="0"
+                                             Text="{Binding ViewModel.Name, ElementName=This}" FontWeight="Bold"
+                                             FontSize="17" />
+                                    <TextBlock Name="panelTitleFixed" Margin="5,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"
+                                               Text="{Binding ViewModel.Name, ElementName=This}" FontWeight="Bold"
+                                               FontSize="17" />
+                                    <TextBlock Name="planNameLabel" Margin="5,2,0,0" FontSize="11" FontStyle="Italic"
+                                               Text="{Binding ViewModel.LoadedPlanName, ElementName=This}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ViewModel.LoadedPlanName, ElementName=This}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
 
                                 <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                    <Button Name="OpenTestPlanBtn" Click="OpenTestPlan_Clicked" Padding="6,6"
+                                            ToolTip="Open a .TapPlan file to assign to this panel.">
+                                        <TextBlock Text="Open" VerticalAlignment="Center" />
+                                    </Button>
                                     <Button Name="EditParameters" Click="EditParameters_Clicked" Padding="6,6"
                                             ToolTip="Edit panel parameters. These are values set for the test plan, unique to this panel.">
                                         <Control Template="{StaticResource Tap.GearVisual}" />
@@ -190,11 +209,21 @@
 
                             </Grid>
                         </Border>
-                        <ContentPresenter Grid.Row="1" Content="{Binding}" />
-                        <Control Name="inner" Grid.Row="2" Height="70" HorizontalAlignment="Stretch"
+                        <Border Grid.Row="1" Padding="4,3"
+                                Background="{DynamicResource DataGrid.ColumnHeader.Static.Background}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,6,0"
+                                           Text="Barcode:" />
+                                <TextBox Name="barcodeBox" VerticalAlignment="Center"
+                                         PreviewKeyDown="BarcodeBox_KeyDown"
+                                         ToolTip="Scan or type a barcode and press Enter to load the mapped test plan." />
+                            </DockPanel>
+                        </Border>
+                        <ContentPresenter Grid.Row="2" Content="{Binding}" />
+                        <Control Name="inner" Grid.Row="3" Height="70" HorizontalAlignment="Stretch"
                                  Template="{StaticResource Idle}">
                         </Control>
-                        <TextBlock Grid.Row="2" VerticalAlignment="Bottom" FontSize="15" FontWeight="bold"
+                        <TextBlock Grid.Row="3" VerticalAlignment="Bottom" FontSize="15" FontWeight="bold"
                                    Margin="3,0,0,3">
                             <Span>Elapsed:</Span>
                             <TextBlock Text="{Binding ViewModel.ElapsedTime, ElementName=This}" />

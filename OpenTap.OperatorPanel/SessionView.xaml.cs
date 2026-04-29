@@ -1,15 +1,17 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Microsoft.Win32;
 using Keysight.Ccl.Wsl.UI;
 using Keysight.OpenTap.Gui;
 using Keysight.OpenTap.Wpf;
 using OpenTap;
 
-namespace PluginDevelopment.Gui.OperatorPanel
+namespace Keysight.OperatorPanel.Extended
 {
     /// <summary>
     /// The inner panel, one panel represents one session, one play button, etc.
@@ -186,6 +188,64 @@ namespace PluginDevelopment.Gui.OperatorPanel
             
             // save the changes to disk.
             OperatorPanelSettings.Current.Save();
+        }
+
+        // Path to the editable barcode map file, located next to the DLL in the package folder.
+        static string BarcodePlanMapPath =>
+            Path.Combine(Path.GetDirectoryName(typeof(SessionView).Assembly.Location), "barcode-map.txt");
+
+        // Reads barcode-map.txt fresh on every call so edits take effect without restarting the Editor.
+        // Creates the file with a default template on first run so users know where to add entries.
+        // Format: one BARCODE=C:\path\to\plan.TapPlan per line; lines starting with # are ignored.
+        Dictionary<string, string> LoadBarcodePlanMap()
+        {
+            var path = BarcodePlanMapPath;
+            if (!File.Exists(path))
+            {
+                File.WriteAllText(path,
+                    "# Barcode to Test Plan mapping for Operator Panel Extended\r\n" +
+                    "# Format:  BARCODE=C:\\full\\path\\to\\plan.TapPlan\r\n" +
+                    "# - One entry per line\r\n" +
+                    "# - Barcode matching is case-insensitive\r\n" +
+                    "# - Lines starting with # are comments and are ignored\r\n" +
+                    "# - Edits take effect immediately; no rebuild or restart required\r\n" +
+                    "#\r\n" +
+                    "# Examples:\r\n" +
+                    "# SN-BATTERY-A=C:\\TestPlans\\BatteryCharge.TapPlan\r\n" +
+                    "# SN-BATTERY-B=C:\\TestPlans\\BatteryDischarge.TapPlan\r\n");
+                log.Info("Created default barcode map file: {0}", path);
+            }
+            return File.ReadAllLines(path)
+                .Where(l => !string.IsNullOrWhiteSpace(l) && !l.TrimStart().StartsWith("#") && l.Contains("="))
+                .Select(l => l.Split(new[] { '=' }, 2))
+                .Where(p => p.Length == 2)
+                .ToDictionary(p => p[0].Trim(), p => p[1].Trim(), StringComparer.OrdinalIgnoreCase);
+        }
+
+        void OpenTestPlan_Clicked(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Open Test Plan",
+                Filter = "Test Plan Files (*.TapPlan)|*.TapPlan|All Files (*.*)|*.*",
+                CheckFileExists = true
+            };
+            if (dialog.ShowDialog() == true)
+                ViewModel.LoadTestPlan(dialog.FileName);
+        }
+
+        void BarcodeBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Return) return;
+            e.Handled = true;
+            var box = (TextBox)sender;
+            var barcode = box.Text.Trim();
+            box.Clear();
+            var map = LoadBarcodePlanMap();
+            if (map.TryGetValue(barcode, out var planPath))
+                ViewModel.LoadTestPlan(planPath);
+            else
+                log.Warning("No test plan mapped to barcode '{0}'. Edit: {1}", barcode, BarcodePlanMapPath);
         }
 
         void ViewLog_OnClick(object sender, RoutedEventArgs e)

@@ -1,7 +1,7 @@
 ﻿using System;
 using OpenTap;
 
-namespace PluginDevelopment.Gui.OperatorPanel
+namespace Keysight.OperatorPanel.Extended
 {
     /// <summary>
     /// This result listener is used for giving callback to the user interface about

@@ -1,6 +1,6 @@
 using OpenTap;
 
-namespace PluginDevelopment.Gui.OperatorPanel
+namespace Keysight.OperatorPanel.Extended
 {
     [Display("Session Parameter")]
     public class PanelParameter

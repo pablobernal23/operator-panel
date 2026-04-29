@@ -1,4 +1,4 @@
-namespace PluginDevelopment.Gui.OperatorPanel
+namespace Keysight.OperatorPanel.Extended
 {
     public enum TestPlanStatus
     {
